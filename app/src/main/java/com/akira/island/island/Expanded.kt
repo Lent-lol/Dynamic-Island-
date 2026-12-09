@@ -335,7 +335,8 @@ private fun MediaLyrics(m: MediaInfo, s: IslandSettings, lyrics: Lyrics?, clock:
 @Composable
 private fun MediaSeek(m: MediaInfo, clock: State<Long>, secondaryText: Color, s: IslandSettings) {
     val waves = s.playerStyle == PlayerStyle.WAVES
-    val waveTime = rememberFxClock(waves && m.playing && !s.reduceEffects)
+    // Nothing: красная часть полосы волнится всегда, пока играет музыка
+    val waveTime = rememberFxClock(m.playing && !s.reduceEffects)
     val pos = m.positionAt(rememberNow(1_000, active = m.playing))
     // Время по краям полосы, как на iPhone и в ролике
     Spacer(Modifier.height(14.dp))
@@ -347,7 +348,7 @@ private fun MediaSeek(m: MediaInfo, clock: State<Long>, secondaryText: Color, s:
             accessibleFraction = (pos.toFloat() / m.durationMs).coerceIn(0f, 1f),
             color = if (waves) androidx.compose.ui.graphics.lerp(m.accent, Color.White, 0.4f) else Color.White,
             enabled = m.canSeek,
-            waveTime = if (waves) waveTime else null,
+            waveTime = waveTime,
             onSeek = { f -> Controls.seekTo((f * m.durationMs).toLong(), m.pkg) },
             modifier = Modifier.weight(1f),
         )
@@ -530,16 +531,9 @@ private fun SeekBar(
             },
         contentAlignment = Alignment.CenterStart,
     ) {
-        Box(Modifier.fillMaxWidth().height(if (waveTime != null) 16.dp else thick).drawBehind {
+        Box(Modifier.fillMaxWidth().height(16.dp).drawBehind {
             val shown = (drag ?: fraction()).coerceIn(0f, 1f)
-            if (waveTime != null) {
-                drawPlayerWave(shown, if (enabled) color else color.copy(alpha = 0.55f), dragging, waveTime.value)
-                return@drawBehind
-            }
-            val radius = CornerRadius(size.height / 2)
-            drawRoundRect(Color.White.copy(alpha = 0.2f), cornerRadius = radius)
-            if (shown > 0f) drawRoundRect(if (enabled) color else color.copy(alpha = 0.6f),
-                size = Size(size.width * shown, size.height), cornerRadius = radius)
+            drawNothingSeek(shown, enabled, dragging, waveTime?.value)
         })
     }
 }
