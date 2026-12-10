@@ -444,7 +444,9 @@ fun IslandOverlay(
     }
     val timedHidden = autoHideEligible && idleTimedOut
     // Explicitly hiding the empty capsule retains its previous non-interactive behavior.
-    val hidden = timedHidden || s.hideIdle && primary is Act.Idle && secondary == null && !showExpanded && !calibrating && !(s.evLock && keyguard)
+    // Системные часы скрыты, и их заменяют часы в острове: пустой остров не прячем, иначе часов не будет совсем
+    val clockInIsland by com.akira.island.service.StatusBarHider.hidden.collectAsState()
+    val hidden = !clockInIsland && (timedHidden || s.hideIdle && primary is Act.Idle && secondary == null && !showExpanded && !calibrating && !(s.evLock && keyguard))
     val idleRateVisible = s.idleNetworkRate && !hidden && !showExpanded && !keyguard && !calibrating &&
         !(s.collapseOnShade && shadeOpen) && primary is Act.Idle
     if (onIdleNetworkVisible != null) {

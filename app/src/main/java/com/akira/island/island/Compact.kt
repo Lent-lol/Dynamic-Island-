@@ -196,13 +196,15 @@ private fun CompactContentBody(act: Act, s: IslandSettings, wideWidth: Dp, below
             val keyguard = LocalPreviewKeyguard.current ?: realKeyguard
             val realBattery by IslandBus.battery.collectAsState()
             val battery = if (LocalIslandPreview.current) com.akira.island.core.BatteryInfo(72) else realBattery
-            if (s.idleNetworkRate && !keyguard && !IslandBus.calibrating.collectAsState().value && !LocalIslandPreview.current) {
+            // Пока системные часы скрыты, остров показывает время сам (точечным шрифтом)
+            val clockInIsland by com.akira.island.service.StatusBarHider.hidden.collectAsState()
+            if (s.idleNetworkRate && !clockInIsland && !keyguard && !IslandBus.calibrating.collectAsState().value && !LocalIslandPreview.current) {
                 val rate by com.akira.island.service.NetworkRates.state.collectAsState()
                 CompactRow(h, gap, side,
                     left = { IdleNetworkText("↓", rate?.incoming, Tints.Blue) },
                     right = { IdleNetworkText("↑", rate?.outgoing, Color.White) },
                 )
-            } else if (s.idleClockBattery) {
+            } else if (s.idleClockBattery || clockInIsland) {
                 val now = rememberWallNow(1000)
                 val context = LocalContext.current
                 CompactRow(h, gap, side,
@@ -212,11 +214,11 @@ private fun CompactContentBody(act: Act, s: IslandSettings, wideWidth: Dp, below
                                 Icon(Ios.lock, null, tint = Color.White, modifier = Modifier.size(12.dp))
                                 Spacer(Modifier.width(4.dp))
                             }
-                            Text(DateFormat.getTimeFormat(context).format(Date(now)), color = Color.White, fontSize = 13.sp, style = Digits)
+                            DotClockText(DateFormat.getTimeFormat(context).format(Date(now)), height = 15.dp)
                         }
                     },
                     right = {
-                        if (battery.level >= 0) Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (s.idleClockBattery && battery.level >= 0) Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("${battery.level}%", color = if (battery.level <= 15) Tints.Red else Color.White, fontSize = 12.sp, style = Digits)
                             if (!s.batteryPercentOnly) {
                                 Spacer(Modifier.width(4.dp))
