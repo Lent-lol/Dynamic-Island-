@@ -47,23 +47,23 @@ internal data class UiPalette(
 )
 
 private val DefaultPalette = UiPalette(
-    Bg = Color(0xFF14151B),
-    Card = Color(0xFF202127),
-    CardBorder = Color(0xFF303139),
-    IconBg = Color(0xFF2F3039),
-    Primary = Color(0xFFC9ACFF),
-    OnPrimary = Color(0xFF30253E),
-    Text = Color(0xFFF5F4FC),
-    Sub = Color(0xFFC0BFCA),
-    Divider = Color(0xFF34353D),
-    Nav = Color(0xFF1C1D25),
-    Outline = Color(0xFF878593),
-    InactiveTrack = Color(0xFF51515D),
-    ValueBg = Color(0xFF35303F),
-    PreviewStart = Color(0xFF353044),
-    PreviewEnd = Color(0xFF292533),
-    PreviewLight = Color(0xFF55476D),
-    PreviewBorder = Color(0xFF584C69),
+    Bg = Color(0xFF000000),
+    Card = Color(0xFF151517),
+    CardBorder = Color(0xFF2A2A2D),
+    IconBg = Color(0xFF232326),
+    Primary = Color(0xFFD71921),
+    OnPrimary = Color(0xFFFFFFFF),
+    Text = Color(0xFFFFFFFF),
+    Sub = Color(0xFFA3A3A8),
+    Divider = Color(0xFF2A2A2D),
+    Nav = Color(0xFF0B0B0C),
+    Outline = Color(0xFF6F6F75),
+    InactiveTrack = Color(0xFF3A3A3E),
+    ValueBg = Color(0xFF2B1214),
+    PreviewStart = Color(0xFF1B1B1E),
+    PreviewEnd = Color(0xFF0F0F11),
+    PreviewLight = Color(0xFF3A3A3E),
+    PreviewBorder = Color(0xFF2E2E31),
     isLight = false,
 )
 
@@ -85,27 +85,33 @@ internal fun Activity.AppSystemBars() {
 
 /** Цвета значков у пунктов настроек — как в «Настройках» iPhone: у каждой категории свой. */
 object Tile {
-    val Blue = Color(0xFF0A84FF)
-    val Green = Color(0xFF34C759)
-    val Orange = Color(0xFFFF9F0A)
-    val Red = Color(0xFFFF453A)
-    val Purple = Color(0xFFBF5AF2)
-    val Pink = Color(0xFFFF2D78)
-    val Teal = Color(0xFF30B0C7)
-    val Indigo = Color(0xFF5E5CE6)
-    val Yellow = Color(0xFFFFB800)
-    val Gray = Color(0xFF8E8E93)
-    val Battery = Color(0xFF9BDBB3)
-    val Connection = Color(0xFF9FCFFF)
-    val Music = Color(0xFFEAAACF)
-    val Time = Color(0xFFF2CA94)
-    val Device = Color(0xFF99D4DB)
+    private val Mono = Color(0xFFEDEDED)
+    val Blue = Mono
+    val Green = Mono
+    val Orange = Mono
+    val Red = Color(0xFFD71921)
+    val Purple = Mono
+    val Pink = Color(0xFFD71921)
+    val Teal = Mono
+    val Indigo = Mono
+    val Yellow = Mono
+    val Gray = Color(0xFFA3A3A8)
+    val Battery = Mono
+    val Connection = Mono
+    val Music = Mono
+    val Time = Mono
+    val Device = Mono
 }
 
 private val DefaultScheme = darkColorScheme(
     primary = DefaultPalette.Primary,
     onPrimary = DefaultPalette.OnPrimary,
+    primaryContainer = Color(0xFF3A1215),
+    onPrimaryContainer = Color(0xFFFFFFFF),
     secondary = DefaultPalette.Primary,
+    secondaryContainer = Color(0xFF2A2A2D),
+    onSecondaryContainer = Color(0xFFFFFFFF),
+    tertiary = DefaultPalette.Primary,
     background = DefaultPalette.Bg,
     onBackground = DefaultPalette.Text,
     surface = DefaultPalette.Card,
