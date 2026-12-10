@@ -218,7 +218,11 @@ private fun CompactContentBody(act: Act, s: IslandSettings, wideWidth: Dp, below
                         }
                     },
                     right = {
-                        if (s.idleClockBattery && battery.level >= 0) Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Системные значки уведомлений скрыты — показываем свои справа от камеры
+                        val hasIcons = clockInIsland &&
+                            com.akira.island.service.ActiveNotificationIcons.entries.collectAsState().value.isNotEmpty()
+                        if (hasIcons) NotificationIconsRow()
+                        else if (s.idleClockBattery && battery.level >= 0) Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("${battery.level}%", color = if (battery.level <= 15) Tints.Red else Color.White, fontSize = 12.sp, style = Digits)
                             if (!s.batteryPercentOnly) {
                                 Spacer(Modifier.width(4.dp))
