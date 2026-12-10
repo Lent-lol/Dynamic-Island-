@@ -72,7 +72,7 @@ fun DotClock(text: String, modifier: Modifier = Modifier, height: Dp = 38.dp, co
 
 /** Часы раскрытого острова: цифры точками, «AM/PM» и подобное — мелким текстом рядом. Нет времени в тексте — как раньше. */
 @Composable
-fun DotClockText(time: String) {
+fun DotClockText(time: String, height: Dp = 38.dp) {
     val core = Regex("""\d{1,2}[:.]\d{2}""").find(time)
     if (core == null) {
         Text(clockText(time, 36.sp), color = Color.White, fontSize = 36.sp, style = Digits)
@@ -80,10 +80,11 @@ fun DotClockText(time: String) {
     }
     val rest = (time.substring(0, core.range.first) + " " + time.substring(core.range.last + 1)).trim()
     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.Start) {
-        DotClock(core.value)
+        DotClock(core.value, height = height)
         if (rest.isNotEmpty()) {
             Spacer(Modifier.width(8.dp))
-            Text(rest, color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, modifier = Modifier.padding(bottom = 2.dp))
+            Text(rest, color = Color.White.copy(alpha = 0.6f), fontSize = (height.value * 0.37f).sp,
+                modifier = Modifier.padding(bottom = 1.dp))
         }
     }
 }
