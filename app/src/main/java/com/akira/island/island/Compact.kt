@@ -257,9 +257,9 @@ private fun CompactContentBody(act: Act, s: IslandSettings, wideWidth: Dp, below
                 )
             } else {
                 val left = act.t.left(now)
-                val color = if (left <= 10_000 && !act.t.paused) Tints.Red else Tints.Orange
+                val color = if (left <= 10_000 && !act.t.paused) NothingRed else Color.White
                 CompactRow(h, gap, side * 1.4f,
-                    left = { Icon(act.t.statusIcon, if (act.t.paused) tr("Пауза", "Paused") else tr("Таймер", "Timer"), tint = color, modifier = Modifier.size(icon)) },
+                    left = { Icon(act.t.statusIcon, if (act.t.paused) tr("Пауза", "Paused") else tr("Таймер", "Timer"), tint = NothingRed, modifier = Modifier.size(icon)) },
                     right = { TimeText(formatDuration(left + 999), color, 18, FontWeight.Bold.island) },
                 )
             }
@@ -268,8 +268,8 @@ private fun CompactContentBody(act: Act, s: IslandSettings, wideWidth: Dp, below
         is Act.StopwatchA -> {
             val now = rememberNow(250, active = act.w.running)
             CompactRow(h, gap, side * 1.4f,
-                left = { Icon(act.w.statusIcon, if (act.w.running) tr("Секундомер", "Stopwatch") else tr("Пауза", "Paused"), tint = Tints.Orange, modifier = Modifier.size(icon)) },
-                right = { TimeText(formatDuration(act.w.elapsed(now)), Tints.Orange, 18, FontWeight.Bold.island) },
+                left = { Icon(act.w.statusIcon, if (act.w.running) tr("Секундомер", "Stopwatch") else tr("Пауза", "Paused"), tint = NothingRed, modifier = Modifier.size(icon)) },
+                right = { TimeText(formatDuration(act.w.elapsed(now)), Color.White, 18, FontWeight.Bold.island) },
             )
         }
 
@@ -309,8 +309,8 @@ private fun CompactContentBody(act: Act, s: IslandSettings, wideWidth: Dp, below
         }
 
         is Act.TorchA -> CompactRow(h, gap, side,
-            left = { Icon(Ios.flashlight, null, tint = Tints.Yellow, modifier = Modifier.size(icon)) },
-            right = { GlowDot(Tints.Yellow, h * 0.26f, !s.reduceEffects) },
+            left = { Icon(Ios.flashlight, null, tint = Color.White, modifier = Modifier.size(icon)) },
+            right = {},
         )
 
         is Act.ProgressA -> CompactRow(h, gap, side,
@@ -434,7 +434,7 @@ fun CompactRow(
 private fun MediaCompact(m: MediaInfo, s: IslandSettings) {
     val h = activeHeight(s)
     val art = h * 0.58f
-    val accent by animateColorAsState(m.accent, tween(400), label = "accent")
+    val accent = NothingRed // Nothing: эквалайзер всегда красный, а не цвет обложки
     val info = s.compactTrackInfo
     if (info == CompactTrackInfo.NONE) {
         CompactRow(h, compactGap(s), sideMax(s),
@@ -1248,7 +1248,7 @@ private fun IncomingCall(c: CallInfo, s: IslandSettings, wideWidth: Dp) {
             Modifier
                 .size(50.dp)
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Color(0xFFFDBA74), Color(0xFFF472B6)))),
+                .background(Color(0xFF2A2A2C)),
             contentAlignment = Alignment.Center,
         ) {
             if (c.avatar != null) {
@@ -1264,12 +1264,12 @@ private fun IncomingCall(c: CallInfo, s: IslandSettings, wideWidth: Dp) {
                 overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(8.dp))
-        RoundButton(Ios.call, size = 46.dp, bg = Tints.Red, iconScale = 0.52f, iconRotation = 135f) {
-            Controls.endCall(context, c)
-        }
-        Spacer(Modifier.width(11.dp))
         RoundButton(Ios.call, pulse, size = 46.dp, bg = Tints.Green, iconScale = 0.52f) {
             Controls.answerCall(context, c)
+        }
+        Spacer(Modifier.width(11.dp))
+        RoundButton(Ios.call, size = 46.dp, bg = Tints.Red, iconScale = 0.52f, iconRotation = 135f) {
+            Controls.endCall(context, c)
         }
     }
 }

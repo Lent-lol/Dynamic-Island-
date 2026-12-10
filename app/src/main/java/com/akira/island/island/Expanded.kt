@@ -561,27 +561,25 @@ private fun TimerExpanded(t: TimerState, s: IslandSettings) {
         return
     }
     val left = t.left(now)
-    val color = if (left <= 10_000 && !t.paused) Tints.Red else Tints.Orange
+    // Nothing: красное — только в последние 10 секунд, кнопки белые с красными значками
+    val color = if (left <= 10_000 && !t.paused) NothingRed else Color.White
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val buttons: @Composable () -> Unit = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RoundButton(if (t.paused) Ios.play else Ios.pause, size = 50.dp,
-                    bg = color.copy(alpha = 0.25f), fg = color, iconScale = 0.5f) {
+                    bg = Color.White, fg = NothingRed, iconScale = 0.5f) {
                     if (t.paused) Controls.resumeTimer() else Controls.pauseTimer()
                 }
                 Spacer(Modifier.width(12.dp))
-                RoundButton(Ios.close, size = 50.dp, bg = Color.White.copy(alpha = 0.2f), iconScale = 0.44f) { Controls.cancelTimer() }
+                RoundButton(Ios.close, size = 50.dp, bg = Color.White, fg = NothingRed, iconScale = 0.44f) { Controls.cancelTimer() }
             }
         }
         if (maxWidth < 260.dp) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (t.paused) tr("Пауза", "Paused") else tr("Таймер", "Timer"), color = color, fontSize = 15.sp)
             FitText(formatDuration(left + 999), color, 40.sp, 24.sp, FontWeight.Normal.island, Modifier.fillMaxWidth())
             buttons()
         } else Row(verticalAlignment = Alignment.CenterVertically) {
             buttons()
             Spacer(Modifier.weight(1f))
-            Text(if (t.paused) tr("Пауза", "Paused") else tr("Таймер", "Timer"), color = color, fontSize = 15.sp, modifier = Modifier.padding(top = 14.dp))
-            Spacer(Modifier.width(8.dp))
             Text(formatDuration(left + 999), color = color, fontSize = 44.sp, style = Digits.copy(fontWeight = FontWeight.Normal.island), maxLines = 1, softWrap = false)
         }
     }
@@ -591,28 +589,27 @@ private fun TimerExpanded(t: TimerState, s: IslandSettings) {
 private fun StopwatchExpanded(w: StopwatchState) {
     val now = rememberNow(100, active = w.running)
     val elapsed = w.elapsed(now)
+    // Идёт: «пауза» и «заново». На паузе: «продолжить» и «отмена». Кнопки белые, значки красные
     Row(verticalAlignment = Alignment.CenterVertically) {
         RoundButton(if (w.running) Ios.pause else Ios.play, size = 50.dp,
-            bg = Tints.Orange.copy(alpha = 0.25f), fg = Tints.Orange, iconScale = 0.5f) { Controls.toggleStopwatch() }
+            bg = Color.White, fg = NothingRed, iconScale = 0.5f) { Controls.toggleStopwatch() }
         Spacer(Modifier.width(12.dp))
         if (w.running) {
-            RoundButton(Ios.close, size = 50.dp, bg = Color.White.copy(alpha = 0.2f), iconScale = 0.44f) { Controls.stopStopwatch() }
-        } else {
-            RoundButton(Ios.refresh, size = 50.dp, bg = Color.White.copy(alpha = 0.2f), iconScale = 0.46f) {
+            RoundButton(Ios.refresh, size = 50.dp, bg = Color.White, fg = NothingRed, iconScale = 0.46f) {
                 Controls.startStopwatch()
-                Controls.toggleStopwatch()
             }
+        } else {
+            RoundButton(Ios.close, size = 50.dp, bg = Color.White, fg = NothingRed, iconScale = 0.44f) { Controls.stopStopwatch() }
         }
         Spacer(Modifier.weight(1f))
-        Text(formatDuration(elapsed) + ",%d".format((elapsed % 1000) / 100), color = Tints.Orange, fontSize = 40.sp,
+        Text(formatDuration(elapsed) + ",%d".format((elapsed % 1000) / 100), color = Color.White, fontSize = 40.sp,
             style = Digits.copy(fontWeight = FontWeight.Normal.island), maxLines = 1)
     }
 }
 
 /**
- * Фонарик — как в ролике: квадратная карточка, посередине жёлтый фонарик в мягком свечении, под ним
- * «Фонарик · 80%». Провести пальцем вверх или вниз — ярче или тусклее (если телефон это умеет): свечение
- * растёт и вспыхивает на каждом шаге. Нажатие — выключить.
+ * Фонарик в стиле настроек Nothing: тёмная скруглённая карточка, яркость — белая заливка снизу вверх.
+ * Провести пальцем вверх или вниз — ярче или тусклее (если телефон это умеет). Нажатие — выключить.
  */
 @Composable
 private fun TorchCard(t: TorchState, s: IslandSettings) {
@@ -621,17 +618,20 @@ private fun TorchCard(t: TorchState, s: IslandSettings) {
     var level by remember { mutableFloatStateOf(t.level.toFloat()) }
     LaunchedEffect(t.level) { level = t.level.toFloat() }
     val share = if (t.on) (if (max > 1) level / max else 1f) else 0f
-    val intensity by animateFloatAsState(share, spring(dampingRatio = 0.7f, stiffness = 300f), label = "glow")
-    // Свечение «дышит», как в ролике
-    val breath = rememberInfiniteTransition(label = "breath")
-    val wave = if (s.reduceEffects) null else breath.animateFloat(0f, 1f, infiniteRepeatable(tween(1050, easing = LinearEasing)), label = "w")
-    val flare = remember { Animatable(0f) }
-    val scope = rememberCoroutineScope()
+    val fill by animateFloatAsState(share.coerceIn(0f, 1f), spring(dampingRatio = 0.8f, stiffness = 400f), label = "torchFill")
     val label = if (max > 1 && t.on) trf("Фонарик · {0}%", "Flashlight · {0}%", (share * 100).toInt()) else tr("Фонарик", "Flashlight")
+    val iconInk = when {
+        !t.on -> Color.White.copy(alpha = 0.4f)
+        fill > 0.5f -> Color.Black
+        else -> Color.White
+    }
+    val labelInk = if (fill > 0.93f) Color.Black else Color.White.copy(alpha = 0.7f)
 
     Box(
         Modifier
             .size(200.dp, 200.dp)
+            .clip(RoundedCornerShape(32.dp))
+            .background(Color(0xFF1C1C1E))
             .pointerInput(max) {
                 detectVerticalDragGestures(
                     onDragStart = { IslandBus.lastTouch = SystemClock.elapsedRealtime() },
@@ -645,10 +645,6 @@ private fun TorchCard(t: TorchState, s: IslandSettings) {
                     if (after != before) {
                         haptic()
                         Controls.torchLevel(after)
-                        if (!s.reduceEffects) scope.launch {
-                            flare.snapTo(1f)
-                            flare.animateTo(0f, tween(480, easing = FastOutSlowInEasing))
-                        }
                     }
                 }
             }
@@ -658,31 +654,12 @@ private fun TorchCard(t: TorchState, s: IslandSettings) {
                     Controls.torchOff()
                 }
             },
+        contentAlignment = Alignment.BottomCenter,
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            // Жёлтое свечение за фонариком: круг 120 dp, ярче с яркостью фонарика и на каждом шаге
-            val pulse = wave?.let { 0.85f + 0.15f * sin(it.value * 2 * Math.PI).toFloat() } ?: 1f
-            val glow = (0.35f + 0.65f * intensity) * pulse * (1f + 0.4f * flare.value)
-            val r = 60.dp.toPx() * (1f + 0.15f * flare.value)
-            val c = Offset(size.width / 2, 40.dp.toPx() + 60.dp.toPx())
-            drawCircle(
-                Brush.radialGradient(
-                    0f to Tints.Yellow.copy(alpha = (0.55f * glow).coerceAtMost(1f)),
-                    0.55f to Tints.Yellow.copy(alpha = (0.3f * glow).coerceAtMost(1f)),
-                    1f to Tints.Yellow.copy(alpha = 0f),
-                    center = c, radius = r,
-                ),
-                radius = r, center = c,
-            )
-        }
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                Ios.flashlight, null, tint = if (t.on) Tints.Yellow else Color.White.copy(alpha = 0.4f),
-                modifier = Modifier.padding(top = 20.dp).size(58.dp),
-            )
-            Spacer(Modifier.height(14.dp))
-            Text(label, color = Color.White.copy(alpha = 0.7f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold.island, maxLines = 1)
-        }
+        Box(Modifier.fillMaxWidth().height(200.dp * fill).background(Color.White))
+        Icon(Ios.flashlight, null, tint = iconInk, modifier = Modifier.align(Alignment.Center).size(58.dp))
+        Text(label, color = labelInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold.island, maxLines = 1,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 14.dp))
     }
 }
 
