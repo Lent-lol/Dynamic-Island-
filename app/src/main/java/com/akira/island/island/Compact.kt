@@ -233,8 +233,8 @@ private fun CompactContentBody(act: Act, s: IslandSettings, wideWidth: Dp, below
         }
 
         is Act.HotspotA -> CompactRow(h, gap, side,
-            left = { Icon(Icons.Rounded.WifiTethering, tr("Точка доступа", "Hotspot"), tint = Tints.Blue, modifier = Modifier.size(icon)) },
-            right = { Text(act.status.clients?.toString() ?: tr("Вкл", "On"), color = Color.White,
+            left = { Icon(Icons.Rounded.WifiTethering, tr("Точка доступа", "Hotspot"), tint = NothingRed, modifier = Modifier.size(icon)) },
+            right = { Text(act.status.clients?.toString() ?: tr("Вкл", "On"), color = NothingRed,
                 fontSize = 17.sp, style = Digits) },
         )
 
@@ -534,7 +534,7 @@ private fun WideNotice(n: Notice, s: IslandSettings, wideWidth: Dp) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            Icon(n.icon, null, tint = n.tint, modifier = Modifier.size(height * 0.355f).scale(pop.value))
+            Icon(n.icon, null, tint = NothingRed, modifier = Modifier.size(height * 0.355f).scale(pop.value))
             Spacer(Modifier.width(9.dp))
             // «Не беспокоить», «Режим полёта» не влезают до камеры — шрифт чуть меньше, а не многоточие
             FitText(n.title, Color.White, 17.sp, 13.sp, FontWeight.SemiBold.island, Modifier.weight(1f, fill = false))
@@ -543,16 +543,16 @@ private fun WideNotice(n: Notice, s: IslandSettings, wideWidth: Dp) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically) {
             if (value != null) {
-                FitText(value, n.tint, if (value.length <= 5) 17.sp else 16.sp, 12.sp, FontWeight.SemiBold.island,
+                FitText(value, NothingRed, if (value.length <= 5) 17.sp else 16.sp, 12.sp, FontWeight.SemiBold.island,
                     Modifier.weight(1f, fill = false), style = Digits)
             }
             if (n.battery != null) {
                 Spacer(Modifier.width(8.dp))
-                BatteryGlyph((n.battery * fill.value).toInt(), n.tint, Modifier.size(30.dp, 14.dp))
+                BatteryGlyph((n.battery * fill.value).toInt(), NothingRed, Modifier.size(30.dp, 14.dp))
             }
             if (n.ring != null) {
                 Spacer(Modifier.width(8.dp))
-                ProgressRing(n.ring * fill.value, n.tint, Modifier.size(20.dp), stroke = 3.dp)
+                ProgressRing(n.ring * fill.value, NothingRed, Modifier.size(20.dp), stroke = 3.dp)
             }
         }
     }

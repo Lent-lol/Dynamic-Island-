@@ -901,10 +901,10 @@ private fun IdleExpanded(s: IslandSettings, battery: BatteryInfo) {
                         Modifier.padding(top = 3.dp).clickable { openAlarm(context, a) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Ios.alarm, null, tint = AlarmTint, modifier = Modifier.size(14.dp))
+                        Icon(Ios.alarm, null, tint = NothingRed, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(5.dp))
                         Text(trf("{0} · через {1}", "{0} · in {1}", wakeTime(context, a.triggerAt), durationWords(a.triggerAt - now)),
-                            color = AlarmTint, fontSize = 13.sp, maxLines = 1)
+                            color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, maxLines = 1)
                     }
                 }
             }
@@ -942,7 +942,7 @@ private fun IdleExpanded(s: IslandSettings, battery: BatteryInfo) {
         val spacing = if (weatherInMenu) 6.dp else 10.dp
         Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
             if (alarmCreator) PillButton(Ios.alarm, tr("Новый будильник", "New alarm"),
-                bg = Tints.Orange.copy(alpha = 0.2f), fg = Tints.Orange, modifier = Modifier.fillMaxWidth(), compact = weatherInMenu) {
+                bg = Color.White, fg = NothingRed, modifier = Modifier.fillMaxWidth(), compact = weatherInMenu) {
                 val intent = android.content.Intent(context, com.akira.island.ui.SystemAlarmActivity::class.java)
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                 if (runCatching { context.startActivity(intent) }.isSuccess) Controls.collapse()
@@ -969,18 +969,18 @@ internal fun IdleTimerPicker(s: IslandSettings, compact: Boolean = false) {
         val stepper: @Composable (Modifier) -> Unit = { modifier ->
             Row(modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.08f)).padding(if (compact) 4.dp else 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                RoundButton(Ios.remove, size = buttonSize, iconScale = 0.44f) {
+                RoundButton(Ios.remove, size = buttonSize, bg = Color.White, fg = NothingRed, iconScale = 0.44f) {
                     SettingsRepo.update { copy(timerMinutes = (timerMinutes - 1).coerceAtLeast(1)) }
                 }
                 Text(trf("{0} мин", "{0} min", s.timerMinutes), color = Color.White, fontSize = 16.sp, style = Digits,
                     maxLines = 1, softWrap = false, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-                RoundButton(Ios.add, size = buttonSize, iconScale = 0.44f) {
+                RoundButton(Ios.add, size = buttonSize, bg = Color.White, fg = NothingRed, iconScale = 0.44f) {
                     SettingsRepo.update { copy(timerMinutes = (timerMinutes + 1).coerceAtMost(99)) }
                 }
             }
         }
         val start: @Composable (Modifier) -> Unit = { modifier ->
-            PillButton(Ios.play, tr("Таймер", "Timer"), modifier = modifier, bg = Tints.Orange, fg = Color.Black, compact = compact) {
+            PillButton(Ios.play, tr("НАЧАТЬ", "START"), modifier = modifier, bg = Color.White, fg = NothingRed, compact = compact) {
                 Controls.startTimer(s.timerMinutes)
                 Controls.expand("timer")
             }
@@ -1023,7 +1023,7 @@ private fun QuickButton(a: QuickAction, context: Context, modifier: Modifier, co
         else -> a.short
     }
     val on = a == QuickAction.DND && dnd
-    PillButton(icon, label, modifier, bg = if (on) Tints.Purple else Color.White.copy(alpha = 0.14f), compact = compact) {
+    PillButton(icon, label, modifier, bg = if (on) NothingRed else Color.White, fg = if (on) Color.White else NothingRed, compact = compact) {
         when (a) {
             QuickAction.STOPWATCH -> {
                 Controls.startStopwatch()
