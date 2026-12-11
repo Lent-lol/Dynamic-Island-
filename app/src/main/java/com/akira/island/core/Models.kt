@@ -341,9 +341,12 @@ data class Notice(
 
 object Tints {
     val Green = Color(0xFF34C759)
-    val Red = Color(0xFFFF453A)
-    val Blue = Color(0xFF0A84FF)
-    val Orange = Color(0xFFFF9F0A)
+    // Палитра Nothing: красный фирменный, «синий» теперь белый, «оранжевый» красный. Значения Blue и Orange
+    // отличаются от Color.White и Red на единицу в последнем канале: на равенстве этих констант держится
+    // controlTint (цвет основных кнопок по выбору пользователя), совпадать с другими цветами им нельзя.
+    val Red = Color(0xFFD71921)
+    val Blue = Color(0xFFFFFFFE)
+    val Orange = Color(0xFFD71922)
     val Yellow = Color(0xFFFFD60A)
     val Purple = Color(0xFFBF5AF2)
     val Teal = Color(0xFF64D2FF)
