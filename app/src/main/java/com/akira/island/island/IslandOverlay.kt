@@ -628,9 +628,16 @@ internal fun islandPlacement(
 ): IslandPlacement {
     val anchor = if (compact > 0) minOf(body, compact) else body
     val extent = slot.coerceAtLeast(0)
-    val half = maxOf((body + 1) / 2, (anchor + 1) / 2 + extent)
-    val room = (width / 2 - half - pad).coerceAtLeast(0)
-    val center = width / 2 + offset.coerceIn(-room, room)
+    // Место под пузырь нужно только с его стороны. Раньше оно резервировалось с обеих сторон,
+    // и остров, сдвинутый к краю, «отъезжал» от него при появлении пузыря (например, будильника).
+    val halfBody = (body + 1) / 2
+    val bubbleReach = maxOf(halfBody, (anchor + 1) / 2 + extent)
+    val leftReach = if (left) bubbleReach else halfBody
+    val rightReach = if (left) halfBody else bubbleReach
+    val low = leftReach + pad
+    val high = width - rightReach - pad
+    val wanted = width / 2 + offset
+    val center = if (low <= high) wanted.coerceIn(low, high) else width / 2
     val bubbleX = if (left) center - anchor / 2 - extent else center + anchor / 2 + extent - bubble
     return IslandPlacement(center - body / 2, bubbleX)
 }
