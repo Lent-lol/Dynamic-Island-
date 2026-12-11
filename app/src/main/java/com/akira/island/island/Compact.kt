@@ -1149,7 +1149,7 @@ private fun PayDone(n: Notice, s: IslandSettings, wideWidth: Dp) {
 /** Цвет «живой активности»: навигатор зелёный, такси жёлтое, доставка оранжевая. */
 fun liveTint(kind: LiveKind): Color = when (kind) {
     LiveKind.NAV -> Tints.Green
-    LiveKind.RIDE -> Tints.Yellow
+    LiveKind.RIDE -> Color.White
     LiveKind.DELIVERY -> Tints.Orange
 }
 

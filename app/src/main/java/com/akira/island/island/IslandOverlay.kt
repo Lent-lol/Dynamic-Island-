@@ -1246,7 +1246,7 @@ private fun Act.surfaceAccent(): Color? = when (this) {
     is Act.NoticeA -> n.message?.accent ?: n.tint
     is Act.ChargingA, is Act.CallA -> Tints.Green
     is Act.TimerA, is Act.StopwatchA, is Act.ChronoA -> Tints.Orange
-    is Act.TorchA -> Tints.Yellow
+    is Act.TorchA -> Color.White
     is Act.ProgressA, is Act.HotspotA -> Tints.Blue
     is Act.LiveA -> liveTint(l.kind)
     else -> null
@@ -1324,7 +1324,7 @@ private fun BubbleContent(act: Act, s: IslandSettings, h: Dp) {
             is Act.StopwatchA -> Icon(act.w.statusIcon, if (act.w.running) tr("Секундомер", "Stopwatch") else tr("Пауза", "Paused"),
                 tint = Tints.Orange, modifier = Modifier.size(inner * 0.8f))
             is Act.AlarmA -> Icon(Ios.alarm, tr("Будильник", "Alarm"), tint = AlarmTint, modifier = Modifier.size(inner * 0.8f))
-            is Act.TorchA -> Icon(Ios.flashlight, null, tint = Tints.Yellow, modifier = Modifier.size(inner * 0.75f))
+            is Act.TorchA -> Icon(Ios.flashlight, null, tint = Color.White, modifier = Modifier.size(inner * 0.75f))
             is Act.ChronoA -> {
                 val kind = act.c.recordingKind
                 val tint = if (kind != null) Tints.Red else Tints.Orange

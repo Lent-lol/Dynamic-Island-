@@ -556,7 +556,7 @@ private fun TimerExpanded(t: TimerState, s: IslandSettings) {
                 Text(tr("Таймер", "Timer"), color = Tints.Orange, fontSize = 15.sp)
                 Text(tr("Время вышло", "Time's up"), color = Tints.Orange, fontSize = 24.sp, fontWeight = FontWeight.SemiBold.island)
             }
-            PillButton(Ios.stop, tr("Стоп", "Stop"), bg = Tints.Orange, fg = Color.Black) { Controls.cancelTimer() }
+            PillButton(Ios.stop, tr("Стоп", "Stop"), bg = Tints.Orange, fg = Color.White) { Controls.cancelTimer() }
         }
         return
     }

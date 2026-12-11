@@ -66,7 +66,8 @@ import kotlin.math.roundToLong
 import kotlin.math.sin
 
 /** Будильник оранжевый, как на iPhone; ночь — индиго, как в «Режиме сна» */
-val AlarmTint = Tints.Orange
+/** Будильник оставлен оранжевым, как был: остальные «оранжевые» карточки перекрашены в красный Nothing. */
+val AlarmTint = androidx.compose.ui.graphics.Color(0xFFFF9F0A)
 private val NightTint = Color(0xFF7D7AFF)
 private val Dim = Color.White.copy(alpha = 0.55f)
 private const val DAY = 86_400_000L
