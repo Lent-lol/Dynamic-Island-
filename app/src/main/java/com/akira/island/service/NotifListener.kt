@@ -51,11 +51,13 @@ class NotifListener : NotificationListenerService() {
             else HotspotMonitor.notificationsUnavailable()
         }
         existing?.forEach { postSafely(it, initial = true) }
+        runCatching { ActiveNotificationIcons.rescan(this) }
     }
 
     override fun onListenerDisconnected() {
         if (connected === this) HotspotMonitor.notificationsUnavailable()
         if (connected === this) connected = null
+        ActiveNotificationIcons.clear()
         media?.stop()
         media = null
         IslandBus.progress.value = emptyMap()
@@ -121,6 +123,7 @@ class NotifListener : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        runCatching { ActiveNotificationIcons.onPosted(this, sbn) }
         postSafely(sbn)
     }
 
@@ -136,6 +139,7 @@ class NotifListener : NotificationListenerService() {
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        ActiveNotificationIcons.onRemoved(sbn.key)
         HotspotMonitor.onRemoved(sbn.key)
         runCatching { media?.onNotificationRemoved(sbn.key) }
         runCatching { NotificationParser.onRemoved(sbn.key) }
