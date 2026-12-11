@@ -471,6 +471,8 @@ data class IslandSettings(
 
     // Optional presentation controls. Defaults preserve the existing 1.7 layout.
     val idleClockBattery: Boolean = false,
+    /** Прятать системные часы и значки уведомлений через Shizuku: их место занимают часы и значки в острове */
+    val hideSystemStatusBar: Boolean = true,
     val preferMusic: Boolean = false,
     val keepExpandedOnOutsideTouch: Boolean = false,
     val adaptiveChargeEta: Boolean = false,
