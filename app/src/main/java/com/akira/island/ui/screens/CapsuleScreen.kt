@@ -14,6 +14,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.rounded.Height
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.RoundedCorner
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.FontDownload
@@ -114,6 +115,12 @@ fun CapsuleScreen(open: (Screen) -> Unit) {
                 ),
                 color = Tile.Purple, onClick = { open(Screen.LOOK) }) { Arrow() }
         }
+
+        SectionHeader(tr("Строка состояния", "Status bar"))
+        GroupToggle(Pos.Single, Icons.Rounded.VisibilityOff, tr("Скрывать системные часы и значки", "Hide system clock and icons"),
+            tr("Через Shizuku. Время и значки уведомлений показывает остров. Выключи, чтобы вернуть системные",
+                "Through Shizuku. The island shows the time and notification icons. Turn off to bring the system ones back"),
+            s.hideSystemStatusBar, color = Tile.Red) { SettingsRepo.update { copy(hideSystemStatusBar = it) } }
 
         SectionHeader(tr("Цвет и материал", "Color and material"))
         Group {
