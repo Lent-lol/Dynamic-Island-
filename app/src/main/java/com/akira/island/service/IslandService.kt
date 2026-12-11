@@ -427,9 +427,14 @@ class IslandService : AccessibilityService() {
         // Системные часы и значки уведомлений прячем, пока остров на виду, в портрете и не на экране блокировки
         StatusBarHider.start(this)
         scope.launch {
-            combine(IslandBus.overlayVisible, IslandBus.keyguard, IslandBus.landscape) { shown, locked, landscape ->
-                shown && !locked && !landscape
+            combine(IslandBus.overlayVisible, IslandBus.keyguard, IslandBus.landscape, SettingsRepo.state) { shown, locked, landscape, st ->
+                st.hideSystemStatusBar && shown && !locked && !landscape
             }.collect { StatusBarHider.setWanted(it) }
+        }
+        scope.launch {
+            StatusBarHider.problem.collect { text ->
+                if (text != null) Toast.makeText(this@IslandService, text, Toast.LENGTH_LONG).show()
+            }
         }
         scope.launch {
             combine(SettingsRepo.state, IslandBus.expanded, IslandBus.screenOn, IslandBus.powerSave, IslandBus.locked) {

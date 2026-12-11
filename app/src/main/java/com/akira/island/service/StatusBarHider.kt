@@ -37,9 +37,14 @@ object StatusBarHider {
     private var app: Context? = null
 
     private val hiddenState = MutableStateFlow(false)
+    private val problemState = MutableStateFlow<String?>(null)
+    private var lastError: String? = null
 
     /** true, пока системные часы действительно скрыты: тогда и нужно рисовать свои. */
     val hidden: StateFlow<Boolean> = hiddenState
+
+    /** Почему часы не скрылись (по-русски, для показа пользователю); null — всё в порядке или скрытие не нужно. */
+    val problem: StateFlow<String?> = problemState
 
     private val onBinder = Shizuku.OnBinderReceivedListener { sync() }
     private val onDead = Shizuku.OnBinderDeadListener {
@@ -85,15 +90,33 @@ object StatusBarHider {
 
     private fun sync() {
         if (!started) return
+        if (!isAlive()) {
+            hiddenState.value = false
+            problemState.value = if (wanted) "Shizuku не запущен: запусти его, чтобы скрыть системные часы" else null
+            return
+        }
         if (!isGranted()) {
             hiddenState.value = false
-            if (wanted && isAlive() && !permissionAsked) {
+            if (!wanted) {
+                problemState.value = null
+                return
+            }
+            val denied = runCatching { Shizuku.shouldShowRequestPermissionRationale() }.getOrDefault(false)
+            problemState.value = if (denied) "В Shizuku запрещён доступ для приложения: разреши его в списке приложений"
+                else "Разреши доступ в окне Shizuku"
+            if (!permissionAsked && !denied) {
                 permissionAsked = true
                 runCatching { Shizuku.requestPermission(REQUEST_CODE) }
             }
             return
         }
-        hiddenState.value = write(wanted) && wanted
+        val ok = write(wanted)
+        hiddenState.value = ok && wanted
+        problemState.value = when {
+            !wanted -> null
+            ok -> null
+            else -> "Не удалось скрыть системные часы: ${lastError ?: "неизвестная ошибка"}"
+        }
     }
 
     private fun write(hide: Boolean): Boolean = synchronized(lock) {
@@ -104,6 +127,8 @@ object StatusBarHider {
             true
         }.getOrElse { error ->
             Log.w(TAG, "Не удалось выставить флаги строки состояния (hide=$hide)", error)
+            val cause = (error as? java.lang.reflect.InvocationTargetException)?.targetException ?: error
+            lastError = "${cause.javaClass.simpleName}: ${cause.message}".take(160)
             service = null
             false
         }
