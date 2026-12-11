@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     branches: ["**"]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,3 +26,20 @@ jobs:
           name: DynamicIsland-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
+      # APK отдельным файлом в Releases: скачивается напрямую, без zip и входа, и его видит Obtainium
+      - name: Опубликовать сборку в Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk DynamicIsland-debug.apk
+          gh release create "build-${{ github.run_number }}" DynamicIsland-debug.apk \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Сборка ${{ github.run_number }}" \
+            --notes "Отладочная сборка из коммита ${GITHUB_SHA::7}"
+      - name: Оставить только последние 10 сборок
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 200 --json tagName --jq '.[10:][].tagName' \
+            | xargs -r -n1 gh release delete --cleanup-tag --yes
