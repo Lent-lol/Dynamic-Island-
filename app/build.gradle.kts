@@ -18,6 +18,17 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Отладочная сборка всегда подписывается ключом debug.keystore из корня репозитория: у всех сборок
+    // одна подпись, поэтому новая версия ставится поверх старой (в том числе через Obtainium).
+    signingConfigs {
+        getByName("debug") {
+            storeFile = rootProject.file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     // Ключ подписи в репозитории не хранится: релизный APK собирается без подписи,
     // а подписывает его CI ключом из секретов GitHub (см. .github/workflows/android.yml).
     // Отладочная сборка подписывается обычным отладочным ключом Android Studio.
