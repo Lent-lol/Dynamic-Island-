@@ -32,6 +32,7 @@ import android.view.accessibility.AccessibilityWindowInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.geometry.Rect
@@ -53,6 +54,7 @@ import com.akira.island.data.SettingsRepo
 import com.akira.island.data.shouldUpdateDeadlines
 import com.akira.island.island.Egg
 import com.akira.island.island.ISLAND_PAD_DP
+import com.akira.island.island.StatusBarPlate
 import com.akira.island.island.IslandOverlay
 import com.akira.island.island.IslandTheme
 import com.akira.island.island.IslandType
@@ -376,23 +378,26 @@ class IslandService : AccessibilityService() {
                         // «У камеры» в альбомной ориентации: остров повёрнут к краю с камерой, как будто экран не поворачивали
                         val rotation by IslandBus.contentRotation.collectAsState()
                         Rotated(rotation) {
-                            IslandOverlay(
-                                // До целых пикселей: доли пикселя в конце пружины не двигают окна
-                                onBodyBounds = { r -> val q = r.snapped(); if (q != body) { body = q; onBoundsChanged() } },
-                                onBubbleBounds = { r -> val q = r.snapped(); if (q != bubble) { bubble = q; onBoundsChanged() } },
-                                onIdleNetworkVisible = { NetworkRates.idleVisible.value = it },
-                                rotation = rotation,
-                                onBackdropSampler = { sampler ->
-                                    backdropSampler = sampler
-                                    if (sampler == null) { backdropGeometry = null; scheduleBackdrop() }
-                                },
-                                onBackdropShape = { geometry ->
-                                    if (backdropGeometry != geometry) {
-                                        backdropGeometry = geometry
-                                        scheduleBackdrop()
-                                    }
-                                },
-                            )
+                            Box {
+                                StatusBarPlate()
+                                IslandOverlay(
+                                    // До целых пикселей: доли пикселя в конце пружины не двигают окна
+                                    onBodyBounds = { r -> val q = r.snapped(); if (q != body) { body = q; onBoundsChanged() } },
+                                    onBubbleBounds = { r -> val q = r.snapped(); if (q != bubble) { bubble = q; onBoundsChanged() } },
+                                    onIdleNetworkVisible = { NetworkRates.idleVisible.value = it },
+                                    rotation = rotation,
+                                    onBackdropSampler = { sampler ->
+                                        backdropSampler = sampler
+                                        if (sampler == null) { backdropGeometry = null; scheduleBackdrop() }
+                                    },
+                                    onBackdropShape = { geometry ->
+                                        if (backdropGeometry != geometry) {
+                                            backdropGeometry = geometry
+                                            scheduleBackdrop()
+                                        }
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -428,7 +433,7 @@ class IslandService : AccessibilityService() {
         StatusBarHider.start(this)
         scope.launch {
             combine(IslandBus.overlayVisible, IslandBus.keyguard, IslandBus.landscape, SettingsRepo.state) { shown, locked, landscape, st ->
-                st.hideSystemStatusBar && shown && !locked && !landscape
+                (st.hideSystemStatusBar || st.statusBarMode) && shown && !locked && !landscape
             }.collect { StatusBarHider.setWanted(it) }
         }
         scope.launch {
