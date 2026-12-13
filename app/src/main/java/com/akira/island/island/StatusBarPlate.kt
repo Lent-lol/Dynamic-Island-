@@ -1,42 +1,63 @@
 package com.akira.island.island
 
+import android.media.AudioManager
 import android.text.format.DateFormat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.NotificationsOff
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.VpnKey
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.akira.island.core.IslandBus
 import com.akira.island.data.SettingsRepo
 import com.akira.island.service.ActiveNotificationIcons
 import com.akira.island.service.StatusBarHider
+import com.akira.island.service.StatusIcons
 import java.util.Date
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** Общее состояние для плашки: занят ли остров событием (тогда он закрывает часть плашки). */
+/** Общее состояние для строки состояния: занят ли остров событием (тогда он закрывает середину и значки гаснут). */
 object StatusPlateState {
     val busy = MutableStateFlow(false)
 }
 
 /**
- * Режим «Строка состояния»: слева широкая плашка с точечными часами и значками уведомлений.
- * Плашка идёт от левого поля экрана до центра, а там над камерой стоит остров; камеру плашка не заслоняет
- * и ничего на ней не рисует. Пока остров занят событием, часы и значки под ним гаснут.
- * Работает только пока Shizuku реально скрыл системные часы и значки уведомлений.
+ * Режим «Строка состояния»: чёрная плашка на всю ширину экрана, как одна строка состояния острова.
+ * Слева точечные часы и значки уведомлений, справа значки системы (звук, VPN, сеть, Wi-Fi, батарея),
+ * в центре над камерой остров. Саму камеру плашка не заслоняет и ничего на ней не рисует.
+ * Работает только пока Shizuku реально скрыл системные часы, значки уведомлений и системные значки.
  */
 @Composable
 fun BoxScope.StatusBarPlate() {
@@ -44,6 +65,7 @@ fun BoxScope.StatusBarPlate() {
     val barHidden by StatusBarHider.hidden.collectAsState()
     val busy by StatusPlateState.busy.collectAsState()
     val entries by ActiveNotificationIcons.entries.collectAsState()
+    val battery by IslandBus.battery.collectAsState()
     val fade by animateFloatAsState(if (busy) 0f else 1f, label = "statusPlateFade")
     if (!(barHidden && s.statusBarMode)) return
 
@@ -52,29 +74,27 @@ fun BoxScope.StatusBarPlate() {
     val time = DateFormat.getTimeFormat(context).format(Date(now))
     val screenWidth = LocalConfiguration.current.screenWidthDp.toFloat()
     val margin = screenWidth * 0.023f
-    val plateWidth = screenWidth / 2f - margin
     val startPad = 16f
     val clockHeight = 15f
     val gap = 10f
 
-    // Сколько значков помещается между часами и островом, который стоит над камерой по центру
+    // Сколько значков уведомлений помещается между часами и островом, который стоит над камерой по центру
     val total = entries.size
-    val available = plateWidth - startPad - s.widthDp / 2f - 8f - dotClockWidthDp(time, clockHeight) - gap
+    val available = screenWidth / 2f - margin - startPad - s.widthDp / 2f - 8f - dotClockWidthDp(time, clockHeight) - gap
     val shown = (3 downTo 0).firstOrNull { n -> n <= total && iconsWidthDp(n, total) <= available } ?: 0
     val showIcons = total > 0 && iconsWidthDp(shown, total) <= available
 
     Box(
         Modifier
             .align(Alignment.TopStart)
-            .padding(start = margin.dp, top = ISLAND_PAD_DP.dp)
-            .width(plateWidth.dp)
+            .padding(start = margin.dp, top = ISLAND_PAD_DP.dp, end = margin.dp)
+            .fillMaxWidth()
             .height(s.heightDp.dp)
             .clip(RoundedCornerShape(50))
             .background(islandFill(s)),
-        contentAlignment = Alignment.CenterStart,
     ) {
         Row(
-            Modifier.padding(start = startPad.dp).graphicsLayer { alpha = fade },
+            Modifier.align(Alignment.CenterStart).padding(start = startPad.dp).graphicsLayer { alpha = fade },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DotClockText(time, height = clockHeight.dp)
@@ -83,6 +103,78 @@ fun BoxScope.StatusBarPlate() {
                 NotificationIconsRow(maxIcons = shown)
             }
         }
+        Box(Modifier.align(Alignment.CenterEnd).padding(end = startPad.dp).graphicsLayer { alpha = fade }) {
+            SystemIconsRow(batteryLevel = battery.level, charging = battery.charging)
+        }
+    }
+}
+
+/** Правая часть строки: звук, VPN, мобильная сеть, Wi-Fi и батарея — только то, что сейчас есть. */
+@Composable
+private fun SystemIconsRow(batteryLevel: Int, charging: Boolean) {
+    val wifi by StatusIcons.wifiLevel.collectAsState()
+    val cell by StatusIcons.cellLevel.collectAsState()
+    val kind by StatusIcons.cellType.collectAsState()
+    val vpn by StatusIcons.vpn.collectAsState()
+    val ringer by StatusIcons.ringerMode.collectAsState()
+    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+        when (ringer) {
+            AudioManager.RINGER_MODE_SILENT -> Icon(Icons.Rounded.NotificationsOff, null, tint = Color.White, modifier = Modifier.size(14.dp))
+            AudioManager.RINGER_MODE_VIBRATE -> Icon(Icons.Rounded.Vibration, null, tint = Color.White, modifier = Modifier.size(14.dp))
+        }
+        if (vpn) Icon(Icons.Rounded.VpnKey, null, tint = Color.White, modifier = Modifier.size(14.dp))
+        if (cell >= 0) {
+            if (kind.isNotEmpty()) Text(kind, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            CellBars(cell, Modifier.size(13.dp, 11.dp))
+        }
+        if (wifi >= 0) WifiGlyph(wifi, Modifier.size(15.dp, 11.dp))
+        if (batteryLevel >= 0) NothingBattery(batteryLevel.coerceIn(0, 100), charging, Modifier.size(22.dp, 11.dp))
+    }
+}
+
+/** Четыре столбика уровня сети: горящие белые, остальные приглушены. */
+@Composable
+private fun CellBars(level: Int, modifier: Modifier) {
+    Canvas(modifier) {
+        val barWidth = size.width / 5.5f
+        for (i in 0 until 4) {
+            val barHeight = size.height * (0.35f + 0.65f * i / 3f)
+            drawRoundRect(
+                color = if (i < level) Color.White else Color.White.copy(alpha = 0.3f),
+                topLeft = Offset(i * barWidth * 1.5f, size.height - barHeight),
+                size = Size(barWidth, barHeight),
+                cornerRadius = CornerRadius(barWidth / 3f),
+            )
+        }
+    }
+}
+
+/** Значок Wi-Fi: точка и три дуги, горят столько дуг, какой уровень сигнала. */
+@Composable
+private fun WifiGlyph(level: Int, modifier: Modifier) {
+    Canvas(modifier) {
+        val lit = when (level) {
+            0 -> 0
+            1 -> 1
+            2 -> 2
+            else -> 3
+        }
+        val stroke = size.height * 0.14f
+        val cx = size.width / 2f
+        val cy = size.height
+        for (i in 1..3) {
+            val r = size.height * (0.3f * i + 0.05f)
+            drawArc(
+                color = if (i <= lit) Color.White else Color.White.copy(alpha = 0.3f),
+                startAngle = -135f,
+                sweepAngle = 90f,
+                useCenter = false,
+                topLeft = Offset(cx - r, cy - r),
+                size = Size(2 * r, 2 * r),
+                style = Stroke(stroke, cap = StrokeCap.Round),
+            )
+        }
+        drawCircle(Color.White, radius = size.height * 0.09f, center = Offset(cx, cy - size.height * 0.06f))
     }
 }
 

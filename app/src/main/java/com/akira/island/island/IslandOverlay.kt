@@ -196,7 +196,13 @@ fun IslandOverlay(
     val saved by SettingsRepo.state.collectAsState()
     val powerSave by IslandBus.powerSave.collectAsState()
     // В энергосбережении Android с «Экономией заряда» остров обходится без живых эффектов
-    val s = remember(saved, powerSave) { saved.forPowerSave(powerSave) }
+    val barHidden by com.akira.island.service.StatusBarHider.hidden.collectAsState()
+    val s = remember(saved, powerSave, barHidden) {
+        val base = saved.forPowerSave(powerSave)
+        // Режим «Строка состояния»: остров с событиями стоит по центру над камерой, сдвиг из настроек не нужен
+        // и той же высоты, что строка (activeExtra = 0), чтобы не было ступеньки между островом и плашкой
+        if (barHidden && saved.statusBarMode) base.copy(offsetX = 0, fineOffsetX = null, activeExtra = 0) else base
+    }
     val media by IslandBus.media.collectAsState()
     val lyrics by IslandBus.lyrics.collectAsState()
     val progress by IslandBus.progress.collectAsState()
@@ -393,6 +399,10 @@ fun IslandOverlay(
     else secondaryWithPendingAlarm(acts, primary)
         ?: charging?.takeIf { it.brief && primary !is Act.ChargingA }
     val showExpanded = expanded && !primary.transient && !incoming && !calibrating && !(s.collapseOnShade && shadeOpen)
+    // Плашка «Строки состояния» гасит свои часы и значки, пока остров занят и закрывает их
+    androidx.compose.runtime.SideEffect {
+        StatusPlateState.busy.value = primary !is Act.Idle || secondary != null || showExpanded
+    }
     val h = s.heightDp.dp
 
     // Пузырь уходит с анимацией, поэтому помним последнюю активность в нём
