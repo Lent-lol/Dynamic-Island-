@@ -473,6 +473,8 @@ data class IslandSettings(
     val idleClockBattery: Boolean = false,
     /** Прятать системные часы и значки уведомлений через Shizuku: их место занимают часы и значки в острове */
     val hideSystemStatusBar: Boolean = true,
+    /** Режим «Строка состояния»: широкая плашка слева с часами и значками уведомлений, остров по центру над камерой */
+    val statusBarMode: Boolean = false,
     val preferMusic: Boolean = false,
     val keepExpandedOnOutsideTouch: Boolean = false,
     val adaptiveChargeEta: Boolean = false,
