@@ -180,11 +180,16 @@ fun cameraInset(s: IslandSettings): Dp = s.heightDp.dp * 0.5f + 11.5.dp
 
 @Composable
 fun CompactContent(act: Act, s: IslandSettings, wideWidth: Dp, belowStatusBar: Boolean = false) {
-    IslandTextTheme(s) { CompactContentBody(act, s, wideWidth, belowStatusBar) }
+    IslandTextTheme(s) {
+        // Режим «Строка состояния»: сам остров растянут на всю строку, значки уезжают внутрь него
+        val barHidden by com.akira.island.service.StatusBarHider.hidden.collectAsState()
+        if (barHidden && s.statusBarMode && !LocalIslandPreview.current) StatusBarCompact(act, s, wideWidth, belowStatusBar)
+        else CompactContentBody(act, s, wideWidth, belowStatusBar)
+    }
 }
 
 @Composable
-private fun CompactContentBody(act: Act, s: IslandSettings, wideWidth: Dp, belowStatusBar: Boolean) {
+internal fun CompactContentBody(act: Act, s: IslandSettings, wideWidth: Dp, belowStatusBar: Boolean) {
     val h = compactCapsuleHeight(act, s)
     val gap = compactGap(s)
     val side = sideMax(s)

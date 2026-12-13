@@ -402,13 +402,15 @@ fun IslandOverlay(
     // Плашка «Строки состояния» гасит свои часы и значки, пока остров занят и закрывает их
     androidx.compose.runtime.SideEffect {
         StatusPlateState.busy.value = primary !is Act.Idle || secondary != null || showExpanded
+        StatusPlateState.secondary.value = secondary
     }
     val h = s.heightDp.dp
 
     // Пузырь уходит с анимацией, поэтому помним последнюю активность в нём
     val lastSecondary = remember { arrayOfNulls<Act>(1) }
     if (secondary != null) lastSecondary[0] = secondary
-    val bubbleVisible = secondary != null && !showExpanded
+    // В режиме «Строка состояния» пузырь не выезжает сбоку, а показывается значком внутри растянутого острова
+    val bubbleVisible = secondary != null && !showExpanded && !(barHidden && saved.statusBarMode)
     // Место под пузырь читается при измерении: кадр анимации не пересобирает остров
     val slot = animateDpAsState(if (bubbleVisible) compactCapsuleHeight(primary, s) + 6.dp else 0.dp,
         islandSpec(s), label = "slot")
@@ -1266,7 +1268,7 @@ private fun glowBreath(timeMs: Long): Float =
     0.85f + 0.15f * kotlin.math.sin(2 * Math.PI * (timeMs % 3_200L) / 3_200.0).toFloat()
 
 @Composable
-private fun BubbleContent(act: Act, s: IslandSettings, h: Dp) {
+internal fun BubbleContent(act: Act, s: IslandSettings, h: Dp) {
     val haptic = rememberHaptic()
     val tilt = IslandBus.glassTilt.collectAsState()
     val previewTilt = LocalGlassTilt.current

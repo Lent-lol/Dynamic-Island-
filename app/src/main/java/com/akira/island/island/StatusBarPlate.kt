@@ -38,9 +38,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.akira.island.core.IslandBus
+import com.akira.island.data.IslandSettings
 import com.akira.island.data.SettingsRepo
 import com.akira.island.service.ActiveNotificationIcons
 import com.akira.island.service.StatusBarHider
@@ -48,64 +50,70 @@ import com.akira.island.service.StatusIcons
 import java.util.Date
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** Общее состояние для строки состояния: занят ли остров событием (тогда он закрывает середину и значки гаснут). */
+/** Общее состояние строки состояния: вторая активность (будильник и т.п.), которая уезжает внутрь острова. */
 object StatusPlateState {
     val busy = MutableStateFlow(false)
+    val secondary = MutableStateFlow<Act?>(null)
+}
+
+/** Раньше рисовала отдельную плашку; теперь остров растягивается сам (см. [StatusBarCompact]). Оставлена пустой. */
+@Composable
+fun BoxScope.StatusBarPlate() {
 }
 
 /**
- * Режим «Строка состояния»: чёрная плашка на всю ширину экрана, как одна строка состояния острова.
- * Слева точечные часы и значки уведомлений, справа значки системы (звук, VPN, сеть, Wi-Fi, батарея),
- * в центре над камерой остров. Саму камеру плашка не заслоняет и ничего на ней не рисует.
- * Работает только пока Shizuku реально скрыл системные часы, значки уведомлений и системные значки.
+ * Режим «Строка состояния»: сам остров растянут на всю ширину экрана. В покое слева часы и значки
+ * уведомлений, справа вторая активность (будильник и т.п.) и значки системы; над камерой ничего не рисуется.
+ * Когда есть событие, оно показывается в центре, как раньше, а значки по бокам гаснут.
  */
 @Composable
-fun BoxScope.StatusBarPlate() {
-    val s by SettingsRepo.state.collectAsState()
-    val barHidden by StatusBarHider.hidden.collectAsState()
-    val busy by StatusPlateState.busy.collectAsState()
+fun StatusBarCompact(act: Act, s: IslandSettings, wideWidth: Dp, belowStatusBar: Boolean) {
+    val screenWidth = LocalConfiguration.current.screenWidthDp.toFloat()
+    val barWidth = screenWidth * (1f - 2 * 0.023f)
+    val h = compactCapsuleHeight(act, s)
+    val idle = act is Act.Idle
+    val fade by animateFloatAsState(if (idle) 1f else 0f, label = "statusClusters")
+    Box(Modifier.width(barWidth.dp).height(h), contentAlignment = Alignment.Center) {
+        if (!idle) CompactContentBody(act, s, wideWidth, belowStatusBar)
+        if (fade > 0.01f) StatusBarClusters(s, barWidth, h, fade)
+    }
+}
+
+@Composable
+private fun BoxScope.StatusBarClusters(s: IslandSettings, barWidth: Float, h: Dp, fade: Float) {
     val entries by ActiveNotificationIcons.entries.collectAsState()
     val battery by IslandBus.battery.collectAsState()
-    val fade by animateFloatAsState(if (busy) 0f else 1f, label = "statusPlateFade")
-    if (!(barHidden && s.statusBarMode)) return
-
+    val secondary by StatusPlateState.secondary.collectAsState()
     val context = LocalContext.current
     val now = rememberWallNow(1000)
     val time = DateFormat.getTimeFormat(context).format(Date(now))
-    val screenWidth = LocalConfiguration.current.screenWidthDp.toFloat()
-    val margin = screenWidth * 0.023f
     val startPad = 16f
     val clockHeight = 15f
     val gap = 10f
 
-    // Сколько значков уведомлений помещается между часами и островом, который стоит над камерой по центру
+    // Сколько значков уведомлений помещается между часами и камерой
     val total = entries.size
-    val available = screenWidth / 2f - margin - startPad - s.widthDp / 2f - 8f - dotClockWidthDp(time, clockHeight) - gap
+    val available = barWidth / 2f - startPad - s.widthDp / 2f - 8f - dotClockWidthDp(time, clockHeight) - gap
     val shown = (3 downTo 0).firstOrNull { n -> n <= total && iconsWidthDp(n, total) <= available } ?: 0
     val showIcons = total > 0 && iconsWidthDp(shown, total) <= available
 
-    Box(
-        Modifier
-            .align(Alignment.TopStart)
-            .padding(start = margin.dp, top = ISLAND_PAD_DP.dp, end = margin.dp)
-            .fillMaxWidth()
-            .height(s.heightDp.dp)
-            .clip(RoundedCornerShape(50))
-            .background(islandFill(s)),
+    Row(
+        Modifier.align(Alignment.CenterStart).padding(start = startPad.dp).graphicsLayer { alpha = fade },
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier.align(Alignment.CenterStart).padding(start = startPad.dp).graphicsLayer { alpha = fade },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DotClockText(time, height = clockHeight.dp)
-            if (showIcons) {
-                Spacer(Modifier.width(gap.dp))
-                NotificationIconsRow(maxIcons = shown)
-            }
+        DotClockText(time, height = clockHeight.dp)
+        if (showIcons) {
+            Spacer(Modifier.width(gap.dp))
+            NotificationIconsRow(maxIcons = shown)
         }
-        Box(Modifier.align(Alignment.CenterEnd).padding(end = startPad.dp).graphicsLayer { alpha = fade }) {
-            SystemIconsRow(batteryLevel = battery.level, charging = battery.charging)
-        }
+    }
+    Row(
+        Modifier.align(Alignment.CenterEnd).padding(end = startPad.dp).graphicsLayer { alpha = fade },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        secondary?.let { act -> BubbleContent(act, s, h * 0.8f) }
+        SystemIconsRow(batteryLevel = battery.level, charging = battery.charging)
     }
 }
 
