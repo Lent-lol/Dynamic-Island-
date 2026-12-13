@@ -433,8 +433,12 @@ class IslandService : AccessibilityService() {
         StatusBarHider.start(this)
         scope.launch {
             combine(IslandBus.overlayVisible, IslandBus.keyguard, IslandBus.landscape, SettingsRepo.state) { shown, locked, landscape, st ->
-                (st.hideSystemStatusBar || st.statusBarMode) && shown && !locked && !landscape
-            }.collect { StatusBarHider.setWanted(it) }
+                val visible = shown && !locked && !landscape
+                Triple((st.hideSystemStatusBar || st.statusBarMode) && visible, st.statusBarMode && visible, st.statusBarMode)
+            }.collect { (clock, systemInfo, mode) ->
+                StatusBarHider.setWanted(clock, systemInfo)
+                if (mode) StatusIcons.start(this@IslandService) else StatusIcons.stop(this@IslandService)
+            }
         }
         scope.launch {
             StatusBarHider.problem.collect { text ->
@@ -986,6 +990,7 @@ class IslandService : AccessibilityService() {
         ClockControl.reader = null
         alarmMonitor?.stop()
         StatusBarHider.release()
+        StatusIcons.stop(this)
         scope.cancel()
         touch?.let { runCatching { wm?.removeView(it) } }
         display?.let { runCatching { wm?.removeView(it) } }

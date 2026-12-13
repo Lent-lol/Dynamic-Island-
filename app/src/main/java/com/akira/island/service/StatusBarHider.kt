@@ -25,6 +25,7 @@ object StatusBarHider {
     private const val TAG = "StatusBarHider"
     private const val FLAG_NOTIFICATION_ICONS = 0x00020000
     private const val FLAG_CLOCK = 0x00800000
+    private const val FLAG_SYSTEM_INFO = 0x00100000
     private const val REQUEST_CODE = 4107
 
     private val token = Binder()
@@ -34,6 +35,7 @@ object StatusBarHider {
     private var started = false
     private var permissionAsked = false
     private var wanted = false
+    private var wantedSystemInfo = false
     private var app: Context? = null
 
     private val hiddenState = MutableStateFlow(false)
@@ -63,14 +65,16 @@ object StatusBarHider {
     }
 
     /** Хотим ли мы сейчас, чтобы системные часы были скрыты. */
-    fun setWanted(on: Boolean) {
+    fun setWanted(on: Boolean, systemInfo: Boolean = false) {
         wanted = on
+        wantedSystemInfo = on && systemInfo
         sync()
     }
 
     /** Служба останавливается: возвращаем строку состояния как была. */
     fun release() {
         wanted = false
+        wantedSystemInfo = false
         if (started && isGranted()) write(false)
         hiddenState.value = false
         if (started) {
@@ -123,7 +127,8 @@ object StatusBarHider {
         runCatching {
             if (!bypassed && Build.VERSION.SDK_INT >= 28) bypassed = HiddenApiBypass.addHiddenApiExemptions("L")
             val statusBar = service ?: connect().also { service = it }
-            disable(statusBar, if (hide) FLAG_CLOCK or FLAG_NOTIFICATION_ICONS else 0)
+            val systemInfo = if (wantedSystemInfo) FLAG_SYSTEM_INFO else 0
+            disable(statusBar, if (hide) FLAG_CLOCK or FLAG_NOTIFICATION_ICONS or systemInfo else 0)
             true
         }.getOrElse { error ->
             Log.w(TAG, "Не удалось выставить флаги строки состояния (hide=$hide)", error)
